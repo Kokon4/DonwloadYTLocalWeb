@@ -190,7 +190,7 @@ flowchart TB
 | Programas en marcha | 2 (Vite + FastAPI) | 1 (FastAPI dentro de Docker) |
 | Necesitas instalado | Python, Node, ffmpeg | Solo Docker |
 | Cambios en el código | Se ven al instante | Hay que reconstruir la imagen |
-| Accesible desde | Tu PC | Solo tu PC (`127.0.0.1`) |
+| Accesible desde | Tu PC (o tu red con `npm run dev -- --host`) | Tu PC (`127.0.0.1`); tu red solo con `DOWNLOADYT_HOST=0.0.0.0` |
 
 Ver [ADR 0002](adr/0002-docker-para-uso-desarrollo-nativo.md).
 
@@ -209,7 +209,7 @@ flowchart LR
     DIST -->|"se copia"| DIST2
 ```
 
-La imagen final no lleva Node: solo hacía falta para compilar. Así es más pequeña. Además se ejecuta con un usuario sin privilegios (no root), y `docker-compose.yml` publica el puerto solo en `127.0.0.1`.
+La imagen final no lleva Node: solo hacía falta para compilar. Así es más pequeña. Además se ejecuta con un usuario sin privilegios (no root), y `docker-compose.yml` publica el puerto por defecto solo en `127.0.0.1`. Para usarla desde otros dispositivos de la red local se activa con `DOWNLOADYT_HOST=0.0.0.0` ([ADR 0004](adr/0004-acceso-desde-la-red-local-opcional.md)).
 
 **Configuración por variables de entorno** (las fija la imagen Docker; en desarrollo no hacen falta):
 

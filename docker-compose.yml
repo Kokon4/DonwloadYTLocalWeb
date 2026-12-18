@@ -1,4 +1,5 @@
 # Usar la app:            docker compose up --build
+# Usar desde la red:      DOWNLOADYT_HOST=0.0.0.0 docker compose up --build   (ver ADR 0004)
 # Actualizar yt-dlp:      docker compose run --rm update-yt-dlp && docker compose up --build
 # (ver README.md y ADR 0003)
 services:
@@ -6,8 +7,9 @@ services:
     build: .
     image: downloadytlocalweb
     ports:
-      # Solo accesible desde este PC (127.0.0.1), no desde otros dispositivos de la red.
-      - "127.0.0.1:8000:8000"
+      # Por defecto solo accesible desde este PC (127.0.0.1). Con DOWNLOADYT_HOST=0.0.0.0
+      # también desde otros dispositivos de la red local, sin contraseña (ver ADR 0004).
+      - "${DOWNLOADYT_HOST:-127.0.0.1}:8000:8000"
 
   # Herramienta: cambia la versión fijada de yt-dlp a la última publicada.
   # No arranca con "docker compose up" (perfil "tools"), solo con "docker compose run".

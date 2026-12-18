@@ -20,9 +20,23 @@ docker compose up --build
 
 Abre **http://localhost:8000**. Para pararla, `Ctrl+C` (o `docker compose down` si la arrancaste con `-d`, en segundo plano).
 
-- Solo es accesible desde tu propio PC (`127.0.0.1`), no desde otros dispositivos de la red.
+- Por defecto solo es accesible desde tu propio PC (`127.0.0.1`). Para usarla desde otros dispositivos de tu red, ver la sección siguiente.
 - La primera vez tarda unos minutos en construir la imagen; las siguientes arranca en segundos.
 - Los archivos se guardan en la carpeta de descargas de tu navegador.
+
+### Usarla desde otro dispositivo de tu red (móvil, otro ordenador)
+
+```bash
+DOWNLOADYT_HOST=0.0.0.0 docker compose up --build
+```
+
+En Windows (PowerShell): `$env:DOWNLOADYT_HOST="0.0.0.0"; docker compose up --build`
+
+Luego, desde el otro dispositivo, abre `http://IP-DE-ESTE-PC:8000`. Para saber la IP: `hostname -I` en Linux, `ipconfig getifaddr en0` en Mac o `ipconfig` en Windows (dirección IPv4).
+
+- **Cualquiera conectado a tu misma red puede usarla**: no tiene contraseña. Actívalo solo en redes de confianza (tu casa), nunca en una wifi pública. Ver [ADR 0004](docs/adr/0004-acceso-desde-la-red-local-opcional.md).
+- El archivo se guarda en el dispositivo desde el que pulsas "Descargar", no en este PC.
+- Si no conecta, revisa el cortafuegos de este PC (debe permitir conexiones entrantes al puerto 8000).
 
 ### Cuando YouTube deje de funcionar: actualizar yt-dlp
 
@@ -72,6 +86,8 @@ npm run dev
 ```
 
 Abre **http://localhost:5173**. Vite reenvía las peticiones `/api` al backend.
+
+Para probarla en desarrollo desde otro dispositivo de tu red, arranca el frontend con `npm run dev -- --host` y abre `http://IP-DE-ESTE-PC:5173`. El backend puede seguir en `127.0.0.1`: solo Vite recibe conexiones de fuera y es quien le reenvía `/api` (mismas advertencias que en modo uso).
 
 ### Tests y comprobación de tipos
 
