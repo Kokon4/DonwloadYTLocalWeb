@@ -50,13 +50,31 @@ Cambia la versión fijada en `backend/requirements.txt` a la última y reconstru
 
 ## Desarrollo
 
+### Comandos rápidos
+
+Todo se hace con `make` desde la raíz del proyecto. **Escribe `make` a secas para ver la lista.**
+
+| Orden | Qué hace |
+|---|---|
+| `make install` | Primera vez: crea el entorno de Python e instala todo |
+| `make dev` | Arranca backend y frontend a la vez → **http://localhost:5173** (`Ctrl+C` para los dos) |
+| `make backend` / `make frontend` | Arranca solo uno de los dos |
+| `make dev-lan` | Como `dev`, pero accesible desde tu red ([ADR 0004](docs/adr/0004-acceso-desde-la-red-local-opcional.md)) |
+| `make test` | Tests y comprobación de tipos |
+| `make up` / `make up-lan` | Usar la app con Docker (solo tu PC / también tu red) |
+| `make update-yt-dlp` | Actualizar yt-dlp y reconstruir la imagen |
+
+Cada orden está escrita completa en el [Makefile](Makefile): si no tienes `make` (p. ej. en Windows), copia de ahí el comando.
+
 ### Requisitos (Ubuntu)
 
 ```bash
-sudo apt install python3.12-venv ffmpeg
+sudo apt install python3.12-venv ffmpeg make
 ```
 
 También necesitas Python 3.12 y Node.js 24 (desarrollado con Node 24.21.0).
+
+### Sin `make`: los comandos completos
 
 ### Primera vez
 

@@ -6,6 +6,7 @@
 - Comentarios y docstrings en español: el proyecto también sirve para aprender, y el autor lee mejor en español.
 - Interfaz, glosario, ADRs y documentación en español.
 - Usa el vocabulario de `GLOSSARY.md` también en el código (p. ej. Análisis → `analysis`, Descarga → `download`, Opción de calidad → `quality_option`).
+- Comandos del proyecto (arrancar, tests, Docker): `make` los lista; están definidos en `Makefile`.
 - Mantén `docs/arquitectura.md` al día cuando un cambio altere las piezas, el recorrido o los estados que describe.
 
 ## Agent skills
