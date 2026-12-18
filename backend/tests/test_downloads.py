@@ -86,6 +86,19 @@ def test_download_goes_through_converting_before_ready(make_client: MakeClient) 
     assert ready["progress"] is None
 
 
+def test_conversion_progress_is_visible_while_converting(make_client: MakeClient) -> None:
+    source = FakeVideoSource({"dQw4w9WgXcQ": SONG}, pause_at="converting", converting_progress=60.0)
+    client = make_client(source)
+
+    download = create_download(client)
+    converting = wait_for(client, download["id"], in_state("converting"))
+
+    assert converting["progress"] == 60.0
+    source.release()
+    ready = wait_for(client, download["id"], in_state("ready"))
+    assert ready["progress"] is None
+
+
 def test_download_never_goes_back_to_an_earlier_state(make_client: MakeClient) -> None:
     source = FakeVideoSource(
         {"dQw4w9WgXcQ": SONG}, pause_at="converting", late_events=[("downloading", 90.0)]

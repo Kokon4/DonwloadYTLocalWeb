@@ -4,6 +4,7 @@ No sabe nada de Opciones de calidad ni de Descargas: solo consulta y obtiene Ví
 """
 
 import re
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -154,6 +155,9 @@ class YtDlpVideoSource:
 
         plan = _plan_for(media_format)
         finished_parts = 0
+        converting_reported = False
+        # Mide el MP3 mientras ffmpeg lo escribe, para dar porcentaje al convertir.
+        watcher: _ConversionWatcher | None = None
 
         def progress_hook(event: dict[str, Any]) -> None:
             nonlocal finished_parts
@@ -177,8 +181,22 @@ class YtDlpVideoSource:
             if is_cancelled():
                 raise FetchCancelledError()
             # La conversión de la miniatura corre antes de descargar: no es "Convirtiendo".
-            if event["status"] == "started" and finished_parts >= plan.parts:
-                on_progress("converting", None)
+            if finished_parts < plan.parts:
+                return
+            nonlocal converting_reported, watcher
+            # yt-dlp envía cada aviso dos veces: todo lo de aquí debe tolerarlo.
+            is_extract_audio = event.get("postprocessor") == "ExtractAudio"
+            if event["status"] == "started":
+                if not converting_reported:
+                    on_progress("converting", None)
+                    converting_reported = True
+                if is_extract_audio and watcher is None and isinstance(media_format, Mp3Format):
+                    watcher = _ConversionWatcher.for_mp3(
+                        event.get("info_dict") or {}, media_format, on_progress
+                    )
+            elif event["status"] == "finished" and is_extract_audio and watcher is not None:
+                watcher.stop()
+                on_progress("converting", 100.0)
 
         options: dict[str, Any] = {
             "quiet": True,
@@ -212,6 +230,8 @@ class YtDlpVideoSource:
                     f"https://www.youtube.com/watch?v={video_id}", download=True
                 )
         except Exception as error:
+            if watcher is not None:
+                watcher.stop()
             # yt-dlp puede envolver la excepción lanzada desde los avisos en la suya propia.
             if is_cancelled():
                 raise FetchCancelledError() from error
@@ -224,6 +244,50 @@ class YtDlpVideoSource:
 
         # Ruta del archivo final (ya convertido o unido).
         return Path(raw_info["requested_downloads"][0]["filepath"])
+
+
+class _ConversionWatcher:
+    """Calcula el porcentaje de la conversión a MP3 midiendo el archivo mientras se escribe.
+
+    yt-dlp no informa del avance de ffmpeg. Pero el MP3 final ocupa casi exactamente
+    duración × bitrate / 8 bytes (bitrate constante), así que el tamaño que lleva escrito
+    dice cuánto falta.
+    """
+
+    INTERVAL_SECONDS = 0.5
+
+    def __init__(self, output: Path, expected_bytes: float, on_progress: ProgressCallback) -> None:
+        self._output = output
+        self._expected_bytes = expected_bytes
+        self._on_progress = on_progress
+        self._stopped = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="conversion-watcher", daemon=True)
+        self._thread.start()
+
+    @classmethod
+    def for_mp3(
+        cls, info: dict[str, Any], media_format: Mp3Format, on_progress: ProgressCallback
+    ) -> "_ConversionWatcher | None":
+        """None si faltan los datos para calcularlo (entonces Convirtiendo va sin cifra)."""
+        duration, source = info.get("duration"), info.get("filepath")
+        if not duration or not source:
+            return None
+        expected_bytes = float(duration) * media_format.bitrate_kbps * 1000 / 8
+        return cls(Path(source).with_suffix(".mp3"), expected_bytes, on_progress)
+
+    def stop(self) -> None:
+        self._stopped.set()
+        self._thread.join(timeout=2)
+
+    def _run(self) -> None:
+        while not self._stopped.wait(self.INTERVAL_SECONDS):
+            try:
+                written = self._output.stat().st_size
+            except FileNotFoundError:
+                continue  # ffmpeg aún no ha creado el archivo
+            # Nunca 100 mientras ffmpeg sigue: el 100 lo da el aviso de fin.
+            percent = min(written / self._expected_bytes * 100, 99.9)
+            self._on_progress("converting", round(percent, 1))
 
 
 def _classify(error: Exception) -> VideoUnavailableError | VideoSourceError:

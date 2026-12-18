@@ -43,6 +43,7 @@ class FakeVideoSource:
         fetch_error: Exception | None = None,
         fetch_error_times: int | None = None,
         fail_at: Literal["downloading", "converting"] = "downloading",
+        converting_progress: float | None = None,
         late_events: Iterable[tuple[FetchPhase, float | None]] = (),
     ) -> None:
         self.videos = videos
@@ -51,6 +52,8 @@ class FakeVideoSource:
         # Cuántas obtenciones fallan con ``fetch_error`` (None: todas).
         self._failures_left = fetch_error_times
         self.fail_at = fail_at
+        # Porcentaje que informa al convertir (la real lo calcula para el MP3; None = sin cifra).
+        self.converting_progress = converting_progress
         self.late_events = list(late_events)
         self._releases = threading.Semaphore(0)
 
@@ -100,7 +103,7 @@ class FakeVideoSource:
         on_progress("downloading", 40.0)
         self._checkpoint("downloading", is_cancelled)
         self._maybe_fail("downloading")
-        on_progress("converting", None)
+        on_progress("converting", self.converting_progress)
         self._maybe_fail("converting")
         for phase, percent in self.late_events:
             on_progress(phase, percent)

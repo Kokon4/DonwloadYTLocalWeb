@@ -80,7 +80,7 @@ sequenceDiagram
     A-->>V: 201 Descarga creada
     G->>F: obtener archivo (en un hilo aparte)
     F->>Y: baja solo el audio
-    F-->>G: progreso (Descargando 40 %…, Convirtiendo)
+    F-->>G: progreso (Descargando 40 %…, Convirtiendo 60 %…)
 
     loop Polling cada ~1 segundo, mientras alguna Descarga no haya terminado
         V->>A: GET /api/downloads
@@ -150,6 +150,7 @@ stateDiagram-v2
 ```
 
 - **Lista, Fallida y Cancelada** son estados **terminales**: ya no cambian.
+- **Progreso**: en Descargando el porcentaje lo da yt-dlp. En **Convirtiendo** (MP3) yt-dlp no informa del avance de ffmpeg, así que la Fuente de vídeo lo calcula ella: cada medio segundo mide cuánto ocupa ya el MP3 y lo compara con el tamaño final esperado (duración × bitrate ÷ 8, porque el MP3 tiene bitrate constante). El MP4 no se recomprime y tarda segundos, así que va sin cifra.
 - **Reintentar** (`POST /api/downloads/{id}/retry`) no "resucita" una Descarga Fallida o Cancelada: crea una **Descarga nueva** con el mismo Vídeo y la misma Opción de calidad, sin repetir el Análisis. Así cada Descarga tiene una historia simple y lineal.
 - Una Descarga **Fallida** indica la causa con un código (`failure_code`) que la web traduce, igual que los errores de la API: `video_unavailable` (el Vídeo ya no es accesible), `source_failed` (falló YouTube/yt-dlp; probablemente hay que actualizar yt-dlp) o `unexpected_error` (el detalle técnico queda en el log del servidor). El backend nunca envía textos para el usuario: solo códigos.
 - Cuando una Descarga deja de trabajar (llega a Lista o Fallida, o aborta tras cancelarla), libera su hueco y la Pendiente más antigua arranca.

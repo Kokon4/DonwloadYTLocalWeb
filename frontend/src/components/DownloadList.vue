@@ -10,6 +10,9 @@ const emit = defineEmits<{
 }>()
 
 // Nombres de los estados tal como aparecen en GLOSSARY.md.
+// Estados con barra de progreso (con porcentaje si el backend lo conoce; si no, sin cifra).
+const WORKING_STATES: readonly DownloadState[] = ['downloading', 'converting']
+
 const STATE_LABELS: Record<DownloadState, string> = {
   pending: 'Pendiente',
   downloading: 'Descargando',
@@ -30,12 +33,12 @@ const STATE_LABELS: Record<DownloadState, string> = {
           <p class="meta">
             {{ download.quality_option.label }} ·
             <span :class="['state', download.state]">{{ STATE_LABELS[download.state] }}</span>
-            <template v-if="download.state === 'downloading' && download.progress !== null">
+            <template v-if="WORKING_STATES.includes(download.state) && download.progress !== null">
               · {{ Math.round(download.progress) }} %
             </template>
           </p>
           <progress
-            v-if="download.state === 'downloading'"
+            v-if="WORKING_STATES.includes(download.state)"
             :value="download.progress ?? undefined"
             max="100"
           />
